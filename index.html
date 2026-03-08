@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Suspense</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #1a1410;
+    --surface: #231e18;
+    --card: #2c251c;
+    --accent: #c8a96e;
+    --accent2: #e85d3a;
+    --text: #e8dcc8;
+    --muted: #7a6e5f;
+    --border: #3d3328;
+    --eliminated: #4a3f30;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  header {
+    background: linear-gradient(135deg, #0d0b08 0%, #1a1410 100%);
+    padding: 20px 16px 16px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 8px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  header p {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    margin-top: 2px;
+    text-transform: uppercase;
+  }
+
+  .reset-btn {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+
+  .reset-btn:active { opacity: 0.6; }
+
+  .section {
+    margin: 16px 12px 0;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--accent2);
+    border-radius: 6px 6px 0 0;
+    margin-bottom: 2px;
+  }
+
+  .section-header span {
+    font-family: 'Playfair Display', serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #fff;
+    text-transform: uppercase;
+  }
+
+  .section-header .icon { font-size: 16px; }
+
+  .items-list { display: flex; flex-direction: column; gap: 2px; }
+
+  .item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    transition: all 0.2s ease;
+  }
+
+  .item.eliminated {
+    background: var(--eliminated);
+    opacity: 0.6;
+  }
+
+  .item-main {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .check-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+    font-size: 16px;
+  }
+
+  .check-btn.checked {
+    background: var(--accent2);
+    border-color: var(--accent2);
+  }
+
+  .item-name {
+    flex: 1;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .item.eliminated .item-name {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
+  .note-btn {
+    width: 28px;
+    height: 28px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    color: var(--muted);
+    transition: all 0.15s ease;
+  }
+
+  .note-btn.has-note { color: var(--accent); }
+  .note-btn:active { background: var(--border); }
+
+  .note-area {
+    display: none;
+    padding: 0 12px 10px;
+    animation: slideDown 0.15s ease;
+  }
+
+  .note-area.open { display: block; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .note-area textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 8px 10px;
+    resize: none;
+    outline: none;
+    line-height: 1.5;
+    min-height: 60px;
+  }
+
+  .note-area textarea:focus { border-color: var(--accent); }
+  .note-area textarea::placeholder { color: var(--muted); }
+
+  .note-preview {
+    display: none;
+    font-size: 11px;
+    color: var(--accent);
+    padding: 0 12px 8px 50px;
+    font-style: italic;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .note-preview.visible { display: block; }
+
+  .divider {
+    height: 20px;
+  }
+
+  .found-badge {
+    font-size: 9px;
+    background: var(--accent);
+    color: #000;
+    padding: 2px 6px;
+    border-radius: 10px;
+    letter-spacing: 1px;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Suspense</h1>
+  <p>Jogo de investigação</p>
+  <button class="reset-btn" onclick="resetAll()">↺ reset</button>
+</header>
+
+<div id="app"></div>
+
+<script>
+const data = {
+  "QUEM?": {
+    icon: "🔍",
+    items: ["Richard", "Alexandre", "Marta", "James", "Rosana", "Naomi"]
+  },
+  "O QUÊ?": {
+    icon: "🗡️",
+    items: ["Veneno", "Corda", "Cutelo", "Revólver", "Grifo", "Martelo"]
+  },
+  "ONDE?": {
+    icon: "🏚️",
+    items: ["Banheiro", "Quarto", "Porão", "Sala de jogos", "Piscina", "Sala de estar", "Garagem", "Entrada", "Cozinha"]
+  }
+};
+
+function getState() {
+  try {
+    return JSON.parse(localStorage.getItem('suspense_state') || '{}');
+  } catch { return {}; }
+}
+
+function saveState(state) {
+  localStorage.setItem('suspense_state', JSON.stringify(state));
+}
+
+function getKey(section, item) {
+  return `${section}__${item}`;
+}
+
+function toggleCheck(section, item) {
+  const state = getState();
+  const key = getKey(section, item);
+  state[key] = state[key] || {};
+  state[key].checked = !state[key].checked;
+  saveState(state);
+  renderItem(section, item);
+}
+
+function toggleNote(section, item) {
+  const key = getKey(section, item);
+  const area = document.getElementById('note-area-' + key);
+  const isOpen = area.classList.toggle('open');
+  if (isOpen) {
+    document.getElementById('note-input-' + key).focus();
+  }
+  updateNotePreview(section, item);
+}
+
+function updateNote(section, item) {
+  const state = getState();
+  const key = getKey(section, item);
+  state[key] = state[key] || {};
+  state[key].note = document.getElementById('note-input-' + key).value;
+  saveState(state);
+  updateNotePreview(section, item);
+  // update note btn appearance
+  const btn = document.getElementById('notebtn-' + key);
+  btn.className = 'note-btn' + (state[key].note ? ' has-note' : '');
+}
+
+function updateNotePreview(section, item) {
+  const state = getState();
+  const key = getKey(section, item);
+  const note = (state[key] && state[key].note) || '';
+  const preview = document.getElementById('note-preview-' + key);
+  const area = document.getElementById('note-area-' + key);
+  if (note && !area.classList.contains('open')) {
+    preview.textContent = '✏ ' + note;
+    preview.classList.add('visible');
+  } else {
+    preview.classList.remove('visible');
+  }
+}
+
+function renderItem(section, item) {
+  const state = getState();
+  const key = getKey(section, item);
+  const itemState = state[key] || {};
+  const el = document.getElementById('item-' + key);
+  if (!el) return;
+  el.className = 'item' + (itemState.checked ? ' eliminated' : '');
+  const checkBtn = document.getElementById('check-' + key);
+  checkBtn.className = 'check-btn' + (itemState.checked ? ' checked' : '');
+  checkBtn.textContent = itemState.checked ? '✕' : '';
+}
+
+function resetAll() {
+  if (!confirm('Resetar todas as marcações?')) return;
+  localStorage.removeItem('suspense_state');
+  renderApp();
+}
+
+function renderApp() {
+  const state = getState();
+  let html = '';
+
+  for (const [section, { icon, items }] of Object.entries(data)) {
+    html += `<div class="section">
+      <div class="section-header">
+        <span class="icon">${icon}</span>
+        <span>${section}</span>
+      </div>
+      <div class="items-list">`;
+
+    for (const item of items) {
+      const key = getKey(section, item);
+      const itemState = state[key] || {};
+      const checked = itemState.checked || false;
+      const note = itemState.note || '';
+
+      html += `
+        <div class="item${checked ? ' eliminated' : ''}" id="item-${key}">
+          <div class="item-main">
+            <div class="check-btn${checked ? ' checked' : ''}" id="check-${key}"
+              onclick="toggleCheck('${section}', '${item}')">${checked ? '✕' : ''}</div>
+            <span class="item-name">${item}</span>
+            <button class="note-btn${note ? ' has-note' : ''}" id="notebtn-${key}"
+              onclick="toggleNote('${section}', '${item}')">✏</button>
+          </div>
+          <div class="note-preview${note ? ' visible' : ''}" id="note-preview-${key}">
+            ${note ? '✏ ' + note : ''}
+          </div>
+          <div class="note-area" id="note-area-${key}">
+            <textarea id="note-input-${key}" placeholder="Anotação..."
+              oninput="updateNote('${section}', '${item}')">${note}</textarea>
+          </div>
+        </div>`;
+    }
+
+    html += `</div></div><div class="divider"></div>`;
+  }
+
+  document.getElementById('app').innerHTML = html;
+}
+
+renderApp();
+</script>
+</body>
+</html>
